@@ -618,6 +618,10 @@
                             <i class="fa-solid fa-user-plus"></i>
                             <span>手動新增貴賓</span>
                         </button>
+                        <button type="button" onclick="confirmClearAllGuests()" class="px-4 py-2 rounded-xl bg-rosepink-600 hover:bg-rosepink-700 text-white text-sm font-medium transition-colors flex items-center gap-1.5 shadow-xs">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>清空全部名單與回覆紀錄</span>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -1002,6 +1006,14 @@ function handleRequest(e) {
     return createJsonResponse({ status: "success" }, callback);
   }
 
+  if (action === "clearAllGuests") {
+    var lastRow = guestsSheet.getLastRow();
+    if (lastRow > 1) {
+      guestsSheet.deleteRows(2, lastRow - 1);
+    }
+    return createJsonResponse({ status: "success" }, callback);
+  }
+
   return createJsonResponse({ status: "error", message: "Unknown action" }, callback);
 }
 
@@ -1326,6 +1338,14 @@ function createJsonResponse(obj, callback) {
                     renderGuestTable();
                 }
                 return await postToGas({ action: 'deleteGuest', guestId });
+            },
+            clearAllGuests: async () => {
+                window.appState.guests = [];
+                if (window.appState.isAdminLoggedIn) {
+                    updateAdminStats();
+                    renderGuestTable();
+                }
+                return await postToGas({ action: 'clearAllGuests' });
             }
         };
 
@@ -2274,6 +2294,17 @@ function createJsonResponse(obj, callback) {
             openConfirmModal(`確定要刪除「${guestName}」的資料嗎？刪除後將無法復原。`, async () => {
                 await window.dbOperations.deleteGuest(guestId);
                 showToast(`已刪除「${guestName}」的資料`, "success");
+            });
+        }
+
+        function confirmClearAllGuests() {
+            if (!window.appState.guests || window.appState.guests.length === 0) {
+                showToast("目前名單已是空的，無需清空。", "warning");
+                return;
+            }
+            openConfirmModal("確定要清空全部邀請名單與所有回覆紀錄嗎？此動作將同時清除雲端試算表中的所有貴賓資料且無法復原！", async () => {
+                await window.dbOperations.clearAllGuests();
+                showToast("已成功清空全部名單與回覆紀錄！", "success");
             });
         }
 
